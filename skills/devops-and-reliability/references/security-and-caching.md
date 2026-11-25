@@ -35,8 +35,7 @@ services:
       - NET_BIND_SERVICE
 ```
 
-## 4. Scan Images for CVEs
-In PowerShell:
+## 4. Scan Images for CVEs (In CI or Hosts With Docker/Trivy)
 ```powershell
 docker scout cves my-app:latest
 docker scout quickview my-app:latest

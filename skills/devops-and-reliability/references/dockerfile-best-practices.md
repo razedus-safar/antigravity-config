@@ -42,8 +42,8 @@ dist
 coverage
 ```
 
-## 3. Windows PowerShell Invocation Patterns
-In PowerShell on Windows:
+## 3. Container CLI Commands (On CI Runners or Hosts With Docker Installed)
+When executing locally on Windows (if Docker CLI is available) or inside CI:
 ```powershell
 # Build with BuildKit enabled
 $env:DOCKER_BUILDKIT=1

@@ -14,21 +14,21 @@ A unified, production-grade guide for creating, inspecting, editing, converting,
 
 | Deliverable | Recommended Engine | Primary Script / Library | Verification / Inspection |
 |---|---|---|---|
-| **Word Document (`.docx`)** | `docx` (Node.js) or `python-docx` | `require('docx')` or `docx` Python | Unpack XML or convert to PDF for preview |
+| **Word Document (`.docx`)** | `docx` (Node.js) or `python-docx` | `require('docx')` or `docx` Python | `python scripts/office/validate.py` |
 | **Word Redline / Comment** | Direct XML modification | `python scripts/comment.py` | `python scripts/office/validate.py` |
-| **Excel Model (`.xlsx`)** | `openpyxl` (formulas) + `pandas` (data) | Python `openpyxl`, `pandas` | `python scripts/recalc.py` |
+| **Excel Model (`.xlsx`)** | `openpyxl` (formulas) + `pandas` (data) | Python `openpyxl`, `pandas` | `python scripts/check_workbook.py` |
 | **Slide Deck (`.pptx`)** | `pptxgenjs` (Node.js) | `require('pptxgenjs')` | `python scripts/office/validate.py` |
-| **Slide Duplication / Mod** | XML cloning | `python scripts/add_slide.py` | `python scripts/thumbnail.py` |
+| **Slide Duplication / Mod** | XML cloning | `python scripts/add_slide.py` | `python scripts/slide_text.py` |
 | **PDF Extraction / Form** | `pdfplumber` / `pypdf` | Python `pypdf`, `pdfplumber` | `python scripts/extract_form_structure.py` |
-| **Cross-Format Conversion** | Headless LibreOffice | `python scripts/office/soffice.py` | Headless PDF rendering & image diff |
+| **PDF Visual Inspection** | `pypdfium2` + `Pillow` | `python scripts/convert_pdf_to_images.py` | Rendered `page_*.png` visual check |
 
 > [!NOTE]
 > Resolve helper scripts from this skill's directory (`$env:DM_SKILL_DIR` on Windows PowerShell, e.g. `$HOME\.gemini\config\skills\document-master`) so scripts work from any workspace CWD:
-> - Office Validation & Conversion: `scripts/office/` (`validate.py`, `soffice.py`)
-> - Word Modification: `scripts/comment.py`, `scripts/merge_runs.py`, `scripts/accept_changes.py`
-> - Excel Recalculation: `scripts/recalc.py`
-> - PowerPoint Slide Tools: `scripts/add_slide.py`, `scripts/clean.py`, `scripts/thumbnail.py`
-> - PDF Forms & Extraction: `scripts/extract_form_structure.py`, `scripts/fill_fillable_fields.py`
+> - Office XML Schema & Redline Validation: `scripts/office/validate.py`
+> - Word Modification: `scripts/comment.py`, `scripts/merge_runs.py`
+> - Excel Offline Formula & Error Check: `scripts/check_workbook.py`
+> - PowerPoint Slide Tools: `scripts/add_slide.py`, `scripts/clean.py`, `scripts/slide_text.py`
+> - PDF Forms, Extraction & PNG Render: `scripts/extract_form_structure.py`, `scripts/fill_fillable_fields.py`, `scripts/convert_pdf_to_images.py`
 > - **Python/Node Environment Rules:** Follow `managing-python-dependencies` (prefer `python` / `python -m uv` / `.venv` — never global `pip install` inside project repos). On Windows PowerShell, if `docx` or `pptxgenjs` are installed globally (`npm root -g`), set `$env:NODE_PATH = (npm root -g)` before running `node`.
 
 ---
@@ -156,13 +156,12 @@ for col in ws.columns:
 wb.save("financial_summary.xlsx")
 ```
 
-### 3.C Formula Recalculation
-openpyxl writes formula text strings but does not precompute cached values.
-To compute and cache values across all sheets before sharing:
+### 3.C Formula Syntax & Error Validation
+openpyxl writes live Excel formula strings (`=...`), and Excel/Google Sheets calculate values upon opening.
+Before sharing, validate XML integrity, formula syntax balance, and `#REF!` / `#DIV/0!` / `#VALUE!` / `#NAME?` errors natively:
 ```powershell
-python "$env:DM_SKILL_DIR\scripts\recalc.py" financial_summary.xlsx
+python "$env:DM_SKILL_DIR\scripts\check_workbook.py" financial_summary.xlsx
 ```
-*(If LibreOffice is installed, `recalc.py` recalculates all cached results; otherwise, formulas evaluate automatically upon opening in Excel/Google Sheets).*
 
 ---
 
@@ -220,7 +219,7 @@ pres.writeFile({ fileName: "presentation.pptx" });
 
 ## 5. Adobe PDF (`.pdf`) Engineering
 
-Ensure missing PDF libraries are installed inside a project `.venv` via `python -m uv pip install pypdf pdfplumber reportlab` (plus `pdf2image` + Poppler only if rendering raster PNGs).
+Ensure missing PDF libraries are installed inside a project `.venv` via `python -m uv pip install pypdf pdfplumber reportlab pypdfium2 Pillow`.
 
 ### 5.A Text & Tabular Data Extraction
 ```python
@@ -279,17 +278,11 @@ python "$env:DM_SKILL_DIR\scripts\fill_fillable_fields.py" input_form.pdf fields
 
 ---
 
-## 6. Cross-Format Conversion & Verification
-
-### Headless LibreOffice Conversion
-To convert any Office file (`.docx`, `.xlsx`, `.pptx`) directly to PDF:
-```powershell
-python "$env:DM_SKILL_DIR\scripts\office\soffice.py" --headless --convert-to pdf document.docx
-```
+## 6. PDF Visual Rendering & Package Schema Validation
 
 ### Render PDF Pages to Images for Visual Inspection
 ```powershell
-# Render PDF pages to PNG for visual inspection (uses pdf2image/Poppler or native pypdfium2 fallback)
+# Render PDF pages to PNG for visual inspection (uses native pypdfium2 + Pillow, or pdf2image if installed)
 python "$env:DM_SKILL_DIR\scripts\convert_pdf_to_images.py" document.pdf --output-dir ./rendered_pages --dpi 150
 ```
 
@@ -298,13 +291,12 @@ Always run schema validation on generated or edited Office documents:
 ```powershell
 python "$env:DM_SKILL_DIR\scripts\office\validate.py" output.docx --auto-repair
 python "$env:DM_SKILL_DIR\scripts\office\validate.py" presentation.pptx --auto-repair
+python "$env:DM_SKILL_DIR\scripts\check_workbook.py" financial_summary.xlsx
 ```
-
-*(Windows host note: verify LibreOffice `soffice` availability before invoking Office conversion/recalculation scripts; PDF rendering uses `pdf2image`/Poppler when present and falls back cleanly to `pypdfium2`.)*
 
 ## Output Contract
 Deliver strictly in order:
 1. **Target Format & Engine Selected** (`docx`/`python-docx`, `openpyxl`, `pptxgenjs`, `pypdf`/`pdfplumber`).
 2. **Generated / Updated Artifact Paths** (plus any formulas, styles, or form field mappings).
-3. **Validation Evidence** (`scripts/office/validate.py`, `recalc.py`, extracted text/image verification, and noting missing optional binaries like `soffice` if unrun).
+3. **Validation Evidence** (`scripts/office/validate.py`, `scripts/check_workbook.py`, `scripts/slide_text.py`, or `convert_pdf_to_images.py` verification).
 
