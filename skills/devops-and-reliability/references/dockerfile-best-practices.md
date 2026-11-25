@@ -24,6 +24,9 @@ COPY . .
 
 # 7. Build step
 RUN npm run build
+
+# 8. Non-root runtime
+USER node
 ```
 
 ## 2. Dockerignore Requirements

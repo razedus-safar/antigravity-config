@@ -47,6 +47,11 @@ Evaluated deterministic keyword/intent alignment and prompt inclusion across all
 | Webapp Server Wrapper | `python ...\webapp-testing\scripts\with_server.py --help` | `usage: with_server.py [-h] --server SERVERS --port PORTS` | **PASS** |
 | `uv` Binary | `...\Python314\Scripts\uv.exe --version` | `uv 0.13.10 (e3e7c1eac 2026-11-24 x86_64-pc-windows-msvc)` | **PASS** |
 | Playwright Headless Browser | Python `sync_playwright` launch Chromium, render `<h1>OK</h1>`, read `inner_text()` | `OK` | **PASS** |
+| PDF-to-PNG Rendering (`pypdfium2` + `PIL`) | `python ...\document-master\scripts\convert_pdf_to_images.py sample_2page.pdf --output-dir ... --dpi 150` + positional & missing-input checks | `rc=0`, 2 valid PNGs `(707, 1000)`, `7,441`/`7,584` B; missing PDF `rc=1` clean | **PASS** |
+| Office Fallback, Validator & Thumbnail (`soffice` absent) | `recalc.py` (formula + value-only), `accept_changes.py`, `office/soffice.py`, `office/validate.py --auto-repair`, `thumbnail.py` | Value-only & auto-repair `rc=0`; missing-`soffice` & invalid inputs exit cleanly (`rc=1`, zero `AF_UNIX`/Traceback crash) | **PASS** |
+| Live Multi-Skill LLM Routing (`research` subagents) | 2 isolated subagent tasks (`api-design`+`security-and-hardening`; `database-design`+`vercel-react-best-practices`+`typescript-and-vitest`) | Strict Output Contract adherence, `78/78` rules + anchors verified, zero conflicts | **PASS** |
+| DevOps YAML & Dockerfile Static Audit | Parsed `4` YAML/Compose blocks (`yaml.safe_load`) & `3` full Dockerfiles + `1` snippet (`task-1438`) | `yaml_valid=4`, `0` deprecated `version:` keys, non-root `USER` enforced across all `3` full Dockerfiles | **PASS** |
+| LibreOffice `soffice.exe` / Docker `docker.exe` Live Execution | Host binary search across `C:\Program Files`, `LOCALAPPDATA`, `PATH` (`task-1370`) | Both external desktop binaries absent on Windows host | **NOT TESTED** |
 
 ## 5. Unresolved / External Items
 

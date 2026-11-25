@@ -289,7 +289,7 @@ python "$env:DM_SKILL_DIR\scripts\office\soffice.py" --headless --convert-to pdf
 
 ### Render PDF Pages to Images for Visual Inspection
 ```powershell
-# Render first page to PNG for visual inspection (requires Poppler pdftoppm + pdf2image)
+# Render PDF pages to PNG for visual inspection (uses pdf2image/Poppler or native pypdfium2 fallback)
 python "$env:DM_SKILL_DIR\scripts\convert_pdf_to_images.py" document.pdf --output-dir ./rendered_pages --dpi 150
 ```
 
@@ -300,7 +300,7 @@ python "$env:DM_SKILL_DIR\scripts\office\validate.py" output.docx --auto-repair
 python "$env:DM_SKILL_DIR\scripts\office\validate.py" presentation.pptx --auto-repair
 ```
 
-*(Windows host note: verify LibreOffice `soffice` and Poppler `pdftoppm` availability before invoking conversion/render scripts.)*
+*(Windows host note: verify LibreOffice `soffice` availability before invoking Office conversion/recalculation scripts; PDF rendering uses `pdf2image`/Poppler when present and falls back cleanly to `pypdfium2`.)*
 
 ## Output Contract
 Deliver strictly in order:

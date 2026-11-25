@@ -19,10 +19,10 @@
 
 - **Merge & Cross-Skill Overlap (`2 -> 1`):** `vercel-composition-patterns` (`8` rules) and `vercel-react-best-practices` (`70` rules) overlapped on React/Next.js component authoring, plus `master-frontend-ux/references/react-composition-patterns.md` duplicated both. Merged into unified `vercel-react-best-practices` (`v2.0.0`, `78` rules).
 - **Broken Links & Orphaned Refs (`30` fixed):** `3` broken `./` links in `vercel-react-best-practices/AGENTS.md`; dead `observability-and-instrumentation` & `observability-and-operations` links in `security-and-hardening` (`SKILL.md` + `security-checklist.md`); `26` unindexed guides in `master-frontend-ux/references/` and orphaned `performance-optimization/references/database-query-tuning.md`.
-- **Windows Host & Script Bugs (`6` fixed):** `python3` Windows Store stub failure (`rc=9009`) in `managing-python-dependencies`; hardcoded `/tmp/` paths in `webapp-testing/SKILL.md`, `webapp-testing/examples/element_discovery.py`, and `document-master/scripts/accept_changes.py`; orphaned Windows child dev servers in `webapp-testing/scripts/with_server.py` (fixed with `taskkill /F /T /PID`); missing `$env:NODE_PATH = (npm root -g)` and relative CWD paths (`$DM_SKILL_DIR`, `$PWF_SKILL_DIR`, `$MFU_SKILL_DIR`); plus `python-docx` default `<w:zoom>` XSD failure (`rc=1`) fixed via `repair_zoom_percent()` in `document-master/scripts/office/validators/docx.py`.
+- **Windows Host & Script Bugs (`8` fixed):** `python3` Windows Store stub failure (`rc=9009`) in `managing-python-dependencies`; hardcoded `/tmp/` paths in `webapp-testing/SKILL.md`, `webapp-testing/examples/element_discovery.py`, and `document-master/scripts/accept_changes.py`; orphaned Windows child dev servers in `webapp-testing/scripts/with_server.py` (fixed with `taskkill /F /T /PID`); missing `$env:NODE_PATH = (npm root -g)` and relative CWD paths (`$DM_SKILL_DIR`, `$PWF_SKILL_DIR`, `$MFU_SKILL_DIR`); `python-docx` default `<w:zoom>` XSD failure (`rc=1`) fixed via `repair_zoom_percent()` in `document-master/scripts/office/validators/docx.py`; added `--output-dir`/`--dpi` `argparse` + native `pypdfium2` fallback in `document-master/scripts/convert_pdf_to_images.py`; and fixed Windows `socket.AF_UNIX` `AttributeError` in `document-master/scripts/office/soffice.py` plus graceful missing-`soffice` guard in `accept_changes.py` (alongside PowerShell `Select-String` in `hardening-patterns.md` and non-root `USER node` in `dockerfile-best-practices.md`).
 - **Outdated Specs & Duplication:** Upgraded RFC 7807 -> RFC 9457 + HMAC webhooks (`api-design`), PostgreSQL 18 `uuidv7()`/`WITHOUT OVERLAPS` + removed obsolete `uuid-ossp` + fixed `current_setting(..., true)` RLS bug (`database-design`), removed deprecated Compose `version: '3.8'` + aligned Node 22 / `uv` Docker recipes (`devops-and-reliability`), added full OWASP Top 10:2025 `A03`/`A10` (`security-and-hardening`), updated Vitest `4/5` (`typescript-and-vitest`), and trimmed `-34.1%` redundant prose (`18,082` -> `11,925` words).
 
-## 3. Before-vs-After Metrics (`task-1210`)
+## 3. Before-vs-After Metrics (`task-1210` + Follow-Up `task-1438`)
 
 | Metric | Before (`17` skills) | After (`16` skills) | Formula / Evidence |
 |---|---:|---:|---|
@@ -31,8 +31,8 @@
 | **Relevance** | `80.3%` | **`100.0%`** | `0` dead refs, `0` personal repo names, modern 2025/2026 specs |
 | **Instruction clarity** | `90.0%` | **`100.0%`** | Output Contracts, Boundaries, concise files, portable paths |
 | **Skill completeness** | `92.1%` | **`99.1%`** | Verification, error/rollback paths, ecosystem pairing |
-| **Technical validity** | `91.2%` (`93/102`) | **`100.0%` (`96/96`)** | YAML, links, ref index, Windows hygiene, AST (`39`), plugins (`15`), manifest (`53`) |
-| **Functional test success** | `88.6%` baseline (`6.2%` new-spec suite) | **`100.0%` (`51/51`)** | `Passed / (Passed + Failed) × 100` (`4` missing-binary checks `NOT TESTED`) |
+| **Technical validity** | `91.2%` (`93/102`) | **`100.0%` (`96/96`)** | YAML, links, ref index, Windows hygiene, AST (`39/39`), `quick_validate` (`16/16` config + `15/15` starter), plugins (`15`), manifest (`53`) |
+| **Functional test success** | `88.6%` baseline (`6.2%` new-spec suite) | **`100.0%`** (`51` prior + `14` `task-1438` + `2` live subagent evals, `0` fail) | `Passed / (Passed + Failed) × 100` (`2` external-binary checks `NOT TESTED`: `soffice.exe` & `docker.exe` absent on Windows host) |
 | **Security coverage** | `83.2%` | **`100.0%`** | OWASP `A01–A10:2025`, HMAC webhooks, `SecureStore`, secret scan, safe RLS |
 | **Overall quality score** | `71.3%` (`87.8%` core baseline) | **`99.9%`** | `0.15R + 0.15C + 0.15Cmp + 0.20Tech + 0.15Sec + 0.20Func` |
 

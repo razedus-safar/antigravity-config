@@ -47,6 +47,9 @@ def accept_changes(
     if not input_path.suffix.lower() == ".docx":
         return None, f"Error: Input file is not a DOCX file: {input_file}"
 
+    if shutil.which("soffice") is None:
+        return None, "Error: LibreOffice (soffice) is not installed or not on PATH"
+
     try:
         output_path.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(input_path, output_path)
@@ -74,6 +77,8 @@ def accept_changes(
             check=False,
             env=get_soffice_env(),
         )
+    except FileNotFoundError:
+        return None, "Error: LibreOffice (soffice) is not installed or not on PATH"
     except subprocess.TimeoutExpired:
         return (
             None,

@@ -31,7 +31,8 @@ from pathlib import Path
 
 def get_soffice_env() -> dict:
     env = os.environ.copy()
-    env["SAL_USE_VCLPLUGIN"] = "svp"
+    if os.name == "posix":
+        env["SAL_USE_VCLPLUGIN"] = "svp"
 
     if _needs_shim():
         shim = _ensure_shim()
@@ -135,6 +136,8 @@ def _without_outside_links(arg: str, folder: Path) -> str:
 
 
 def _needs_shim() -> bool:
+    if os.name != "posix" or not hasattr(socket, "AF_UNIX"):
+        return False
     try:
         s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
         s.close()
@@ -272,5 +275,10 @@ int close(int fd) {
 
 if __name__ == "__main__":
     import sys
-    result = run_soffice(sys.argv[1:])
-    sys.exit(result.returncode)
+
+    try:
+        result = run_soffice(sys.argv[1:])
+        sys.exit(result.returncode)
+    except FileNotFoundError:
+        print("Error: LibreOffice (soffice) is not installed or not on PATH", file=sys.stderr)
+        sys.exit(1)
