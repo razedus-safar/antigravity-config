@@ -1,0 +1,15 @@
+{
+  "version": "2.0.0",
+  "organization": "Vercel Engineering (Merged Composition + Performance)",
+  "date": "November 2026",
+  "abstract": "Unified React 19 and Next.js 16 engineering guide combining scalable component composition patterns (8 rules: architecture, context state, explicit variants, React 19 APIs) with high-impact performance optimization rules (70 rules: eliminating async waterfalls, bundle size, RSC/server caching, client fetching, re-renders, rendering, and JS hot paths).",
+  "references": [
+    "https://react.dev",
+    "https://react.dev/reference/react/Activity",
+    "https://react.dev/reference/react/useEffectEvent",
+    "https://nextjs.org",
+    "https://swr.vercel.app",
+    "https://github.com/shuding/better-all",
+    "https://github.com/isaacs/node-lru-cache"
+  ]
+}

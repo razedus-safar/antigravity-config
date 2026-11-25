@@ -1,0 +1,94 @@
+{
+  "plugins": {
+    "chrome-devtools-plugin": {
+      "installedFrom": {
+        "id": "antigravity-plugins-official/plugin/chrome-devtools-plugin",
+        "marketplace": "antigravity-plugins-official",
+        "version": "1.10.1"
+      }
+    },
+    "cloudflare": {
+      "enabled": false
+    },
+    "context7": {
+      "installedFrom": {
+        "id": "antigravity-plugins-partners/plugin/context7",
+        "marketplace": "antigravity-plugins-partners",
+        "version": "1.0.1"
+      }
+    },
+    "firebase": {
+      "enabled": false,
+      "installedFrom": {
+        "id": "antigravity-plugins-official/plugin/firebase",
+        "marketplace": "antigravity-plugins-official",
+        "version": "1.0.3"
+      }
+    },
+    "flutter": {
+      "installedFrom": {
+        "id": "antigravity-plugins-official/plugin/flutter",
+        "marketplace": "antigravity-plugins-official",
+        "version": "1.0.7"
+      }
+    },
+    "gemini-api": {
+      "installedFrom": {
+        "id": "antigravity-plugins-official/plugin/gemini-api",
+        "marketplace": "antigravity-plugins-official",
+        "version": "2.9.0"
+      }
+    },
+    "google-antigravity-sdk": {
+      "enabled": false,
+      "installedFrom": {
+        "id": "antigravity-plugins-official/plugin/google-antigravity-sdk",
+        "marketplace": "antigravity-plugins-official",
+        "version": "0.0.9"
+      }
+    },
+    "modern-web-guidance-plugin": {
+      "installedFrom": {
+        "id": "antigravity-plugins-official/plugin/modern-web-guidance-plugin",
+        "marketplace": "antigravity-plugins-official",
+        "version": "1.0.1"
+      }
+    },
+    "stitch-build": {
+      "enabled": false
+    },
+    "stitch-design": {
+      "enabled": false
+    },
+    "stitch-utilities": {
+      "enabled": false
+    },
+    "supabase": {
+      "installedFrom": {
+        "id": "antigravity-plugins-partners/plugin/supabase",
+        "marketplace": "antigravity-plugins-partners",
+        "version": "0.1.17-agy.a224d9f1"
+      }
+    },
+    "vercel-plugin": {
+      "enabled": false,
+      "installedFrom": {
+        "id": "antigravity-plugins-partners/plugin/vercel-plugin",
+        "marketplace": "antigravity-plugins-partners",
+        "version": "0.55.1-agy.4b94cb5a"
+      }
+    }
+  },
+  "sidecars": {},
+  "userSettings": {
+    "artifactReviewMode": "ARTIFACT_REVIEW_MODE_TURBO",
+    "autoExecutionPolicy": "CASCADE_COMMANDS_AUTO_EXECUTION_EAGER",
+    "browserJsExecutionPolicy": "BROWSER_JS_EXECUTION_POLICY_TURBO",
+    "conversationWidth": "CONVERSATION_WIDTH_WIDE",
+    "enableSoundsForSpecialEvents": true,
+    "permissionGrantsV2Migrated": true,
+    "sandboxEnabledAtV2Migration": false,
+    "screenReaderMode": true,
+    "useAiCredits": false
+  }
+}

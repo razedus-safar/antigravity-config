@@ -1,6 +1,6 @@
 ---
 name: master-frontend-ux
-description: "Unified master frontend design & UX engineering engine for web applications, landing pages, portfolios, and redesigns. Combines anti-slop design taste, 3 dials (variance, motion, density), 21 hallmark macrostructures, searchable local UI/UX databases (192 product palettes, 74 font pairings, 119 UX guidelines, 22 technology stacks), automated sloplint verification, and a strict pre-flight quality gate. Use when designing, building, reviewing, or refactoring user interfaces."
+description: "Unified frontend design and UX engineering skill for web, mobile, and desktop UIs. Covers audience flows, interactive states, WCAG 2.2 AA accessibility, anti-slop tokens, Tailwind v4, sloplint, and multi-viewport verification. Use when designing, building, or auditing UI/UX. Do NOT use for backend APIs or database SQL."
 ---
 
 # Master Frontend & UX Design Engine
@@ -83,13 +83,14 @@ Avoid default feature-card runs. Select a deliberate layout archetype from Hallm
 
 ---
 
-## 4. LOCAL SEARCHABLE DESIGN INTELLIGENCE
+## 4. LOCAL SEARCHABLE DESIGN INTELLIGENCE & REFERENCE GUIDES
 
-Use the offline search tool to retrieve curated palettes, font pairings, chart specs, and stack guidance without guessing:
+Use the offline search tool to retrieve curated palettes, font pairings, chart specs, and stack guidance without guessing (`$env:MFU_SKILL_DIR` = this skill directory):
 
-```bash
-# Query product styles, palettes, fonts, or UX rules
-python "C:\Users\Razedus Safar\.gemini\config\skills\master-frontend-ux\scripts\search.py" "<query>" --domain <domain>
+```powershell
+# Query product styles, palettes, fonts, UX rules, or validate dataset integrity
+python "$env:MFU_SKILL_DIR\scripts\search.py" "<query>" --domain <domain>
+python "$env:MFU_SKILL_DIR\scripts\validate_data.py"
 ```
 
 ### Supported Domains
@@ -101,6 +102,13 @@ python "C:\Users\Razedus Safar\.gemini\config\skills\master-frontend-ux\scripts\
 * **`icons`**: Curated Phosphor icon naming and semantic mapping.
 * **`chart`**: Data visualization selection, threshold limits, and accessibility grades.
 * **`stack`**: Stack-specific patterns across 22 technologies (`react`, `nextjs`, `vue`, `svelte`, `tailwind`, `flutter`).
+
+### On-Demand Reference Guides (`references/`)
+Load only the specific guide your task needs:
+- **Visual Direction & Systems:** [direction.md](references/direction.md), [design-md.md](references/design-md.md), [brand-truth.md](references/brand-truth.md), [dark-mode.md](references/dark-mode.md), [fonts.md](references/fonts.md), [texture.md](references/texture.md), [imagery.md](references/imagery.md), [themes/](references/themes/README.md), [genres/modern-minimal.md](references/genres/modern-minimal.md)
+- **Layout, Flows & Components:** [anatomy.md](references/anatomy.md), [layout.md](references/layout.md), [responsive.md](references/responsive.md), [flow.md](references/flow.md), [interaction-and-states.md](references/interaction-and-states.md), [microinteractions.md](references/microinteractions.md), [scroll-choreography.md](references/scroll-choreography.md), [macrostructures.md](references/macrostructures.md), [data-viz.md](references/data-viz.md)
+- **Patterns, Reviews & Exports:** [patterns.md](references/patterns.md), [comp.md](references/comp.md), [craft.md](references/craft.md), [pro-rules.md](references/pro-rules.md), [redesign.md](references/redesign.md), [gates.md](references/gates.md), [review-hero.md](references/review-hero.md), [review-finish.md](references/review-finish.md), [quick-reference.md](references/quick-reference.md), [export-formats.md](references/export-formats.md)
+- **React Component Code Pairing:** Use `vercel-react-best-practices` for React compound components, hooks, async waterfalls, and RSC performance.
 
 ---
 
@@ -117,7 +125,7 @@ Always use official, maintained design systems when the brief calls for one:
 | Developer / GitHub Style | `@primer/react-brand` | Official GitHub brand marketing kit |
 | Public Sector (UK / US) | `govuk-frontend` / `uswds` | Legally mandated accessibility |
 | Custom Modern React / SaaS | `shadcn/ui` + Tailwind v4 | Owned components; customize radii and tokens |
-| Utility-First Web | Tailwind v4 + CSS variables | Modern standard; use `@tailwindcss/postcss` |
+| Utility-First Web | Tailwind v4 + CSS variables | Modern standard; `@tailwindcss/vite` (Vite) or `@tailwindcss/postcss` (Next.js) + `@import "tailwindcss";` |
 
 **Rule of Isolation:** Use exactly **one** design system per project tree. Never mix Fluent with Carbon or shadcn with Material 3.
 
@@ -153,10 +161,13 @@ Always use official, maintained design systems when the brief calls for one:
   * *Forest & Amber*: Deep emerald + bone + warm amber.
   * *Cobalt & Paper*: High-contrast cobalt blue on crisp neutral white.
 * **Shape Consistency Lock**: Pick one corner-radius family and enforce it everywhere (e.g., all-sharp `rounded-none`, all-soft `rounded-xl`, or pill `rounded-full`). Never mix round buttons with square cards.
-* **WCAG AA Compliance**:
-  * Body text contrast ≥ 4.5:1; large headings ≥ 3:1.
+* **WCAG 2.2 AA Compliance**:
+  * Body text contrast >= 4.5:1; large headings & non-text UI controls >= 3:1.
   * Always verify button text contrast against button backgrounds (no white text on light buttons).
-  * Visible `:focus-visible` rings on all interactive elements.
+  * Visible `:focus-visible` rings on all interactive elements (and focus not obscured by sticky headers/overlays).
+  * Touch/pointer target size minimum >= 24x24 CSS px; accessible authentication (allow password managers/paste/passkeys; no cognitive-puzzle gates).
+* **Complete Screen & Component States**:
+  * Every interactive view and control must explicitly cover `default`, `hover`, `focus`, `active`, `disabled`, `loading`, `success`, `empty`, `validation`, and `error` states as applicable.
 
 ---
 
@@ -262,31 +273,26 @@ export function StickyStack({ cards }: { cards: React.ReactNode[] }) {
 
 Run the built-in Hallmark linter on your markup before delivering to catch mechanical design slips:
 
-```bash
+```powershell
 # Run sloplint against the generated HTML/JSX
-node "C:\Users\Razedus Safar\.gemini\config\skills\master-frontend-ux\scripts\sloplint.mjs" <path-to-file> --render
+node "$env:MFU_SKILL_DIR\scripts\sloplint.mjs" <path-to-file> --render
 ```
 
 All `FAIL` items must be fixed before the task is complete.
 
 ---
 
-## 13. FINAL PRE-FLIGHT QUALITY CHECKLIST
+## 13. FINAL QUALITY GATE & OUTPUT CONTRACT
 
-Verify every item before declaring work finished:
+Verify before finishing:
+- [ ] One-line **Design Read** + **Three Dials** (`VARIANCE`, `MOTION`, `DENSITY`) stated up front
+- [ ] **Zero Em/En-Dashes (`—`/`–`)** in UI copy/alt text, unified theme & single accent/radius scale, hero fits above fold (`max pt-24`, CTA on one line, <= 4 hero elements, no div-based fake screenshots, restrained eyebrows)
+- [ ] **WCAG 2.2 AA** (contrast >= 4.5:1 / >= 3:1 controls, `:focus-visible`, >= 24px targets), `prefers-reduced-motion`, plus all interactive states (`loading`, `empty`, `error`, `disabled`, `validation`)
+- [ ] Verified in a real browser across mobile/tablet/desktop widths (`0` horizontal overflow, `0` console/network errors) AND `sloplint.mjs` passes cleanly
 
-- [ ] **Design Read Declared**: One-line brief read stated before code?
-- [ ] **Three Dials Set**: `VARIANCE`, `MOTION`, and `DENSITY` explicitly reasoned?
-- [ ] **Zero Em-Dashes**: No `—` or `–` anywhere in visible copy, headlines, buttons, or alt text?
-- [ ] **Theme Lock**: Single unified theme (light or dark) across all page sections?
-- [ ] **Hero Fits Initial Viewport**: Headline ≤ 2 lines, subtext ≤ 20 words, CTA visible without scrolling?
-- [ ] **Eyebrow Restraint**: Count of uppercase tracked eyebrows ≤ ceil(sectionCount / 3)?
-- [ ] **No Div Screenshots**: All product previews use real screenshots or generated assets?
-- [ ] **Button Contrast Checked**: All buttons pass WCAG AA (4.5:1 min contrast)?
-- [ ] **CTA On One Line**: No primary CTA button text wraps on desktop?
-- [ ] **Single Accent Color**: One consistent accent color locked throughout the entire layout?
-- [ ] **One Corner-Radius Scale**: Button, card, and input radii adhere to one unified scale?
-- [ ] **Reduced Motion Supported**: All motion wrapped with `useReducedMotion` or CSS media queries?
-- [ ] **Mobile Collapse Explicit**: Multi-column layouts cleanly collapse to single-column under `< 768px`?
-- [ ] **Sloplint Clean**: Automated linter passes without blocking failures?
+### Output Contract
+Deliver strictly in order:
+1. **Design Direction & Dial Settings** (audience/task brief + `VARIANCE`, `MOTION`, `DENSITY` + semantic token palette).
+2. **Component & State Implementation** (semantic HTML/Tailwind v4 covering all interactive states + WCAG 2.2 AA compliance).
+3. **Verification Results** (`sloplint.mjs` output + real browser mobile/tablet/desktop viewport, keyboard, console, and network check results).
 

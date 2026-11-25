@@ -1,69 +1,61 @@
 ---
 name: database-design
-description: Master relational database architecture and PostgreSQL engineering engine. Designs normalized schemas, type-safe migrations, high-performance indexing strategies (B-tree, GIN, BRIN), constraint verification, and EXPLAIN (ANALYZE, BUFFERS) query optimization. Use when designing schemas, writing SQL migrations, diagnosing slow database queries, setting up foreign keys, or working with PostgreSQL, Supabase, SQLite, or Prisma/Drizzle ORMs.
+description: "Relational database architecture, zero-downtime migrations, indexing, and SQL query optimization engine. Use when designing normalized schemas, writing SQL/ORM migrations, choosing indexes, or diagnosing EXPLAIN (ANALYZE, BUFFERS) plans. Do NOT use for REST API contracts or frontend UI state."
 ---
 
 # Relational Database Architecture & PostgreSQL Master Skill
 
-Production guidelines for relational database schema modeling, SQL migrations, index selection, constraint enforcement, and query performance tuning.
+Production guidelines for relational schema modeling, zero-downtime SQL migrations, index selection, constraint enforcement, and query plan tuning.
 
 ## Core Capabilities
-- **Schema Normalization & Modeling**: Third Normal Form (3NF), UUIDv7/ULID primary keys, explicit foreign key cascading (`ON DELETE RESTRICT/CASCADE`), timestamp standards (`timestamptz`).
-- **High-Performance Indexing**:
-  - **B-tree**: Default for equality, range queries, and sorting.
-  - **GIN (Generalized Inverted Index)**: Full-text search, JSONB attributes (`jsonb_path_ops`), array containment (`@>`).
-  - **BRIN (Block Range Index)**: Append-only time-series data and log tables.
-  - **Partial Indexes**: Indexing only active records (`WHERE deleted_at IS NULL`).
-- **Query Plan Interpretation**: Profiling queries with `EXPLAIN (ANALYZE, BUFFERS, VERBOSE)` to identify sequential scans, hash joins, and memory spills.
-- **Migration Discipline**: Safe zero-downtime DDL changes (adding columns with defaults, concurrent index creation `CREATE INDEX CONCURRENTLY`).
-
----
-
-## When to Invoke This Skill
-Activate this skill when:
-- Designing new tables or database schemas for web applications.
-- Writing migration files (raw SQL, Prisma, Drizzle, Knex, Alembic).
-- Troubleshooting slow SQL queries or database CPU spikes.
-- Choosing the right index type for complex JSONB or array columns.
-- Enforcing database-level business constraints (unique composite keys, check constraints).
-
----
+- **Schema Normalization & Keys (PostgreSQL 13–18):** 3NF modeling, `TIMESTAMPTZ` everywhere, explicit FK cascades (`ON DELETE RESTRICT/CASCADE`), built-in `gen_random_uuid()` (PG 13+, no `uuid-ossp` extension needed) or time-ordered native **`uuidv7()` (PG 18 / RFC 9562)** to preserve B-tree insert locality, plus `WITHOUT OVERLAPS` temporal uniqueness in PG 18.
+- **High-Performance Indexing:**
+  - **B-tree:** Default for equality, range, and sort-aligned composite keys (`(tenant_id, created_at DESC)`).
+  - **GIN (`jsonb_path_ops` / arrays / `tsvector`):** JSONB containment (`@>`), tags, and full-text search.
+  - **BRIN:** Large append-only monotonic time-series/log tables.
+  - **Partial / Expression Indexes:** Active subsets (`WHERE deleted_at IS NULL`) and normalized lookups (`lower(email)`).
+- **Query Plan Triage:** Inspect `EXPLAIN (ANALYZE, BUFFERS, VERBOSE)` to fix `Seq Scan`, stale planner stats (`ANALYZE`), external disk sorts, or missing composite key order.
+- **Zero-Downtime DDL:** Additive-first changes, `CREATE INDEX CONCURRENTLY`, expand-and-contract backfills, and batched updates.
 
 ## Production PostgreSQL Table Schema Template
 
 ```sql
--- Enable necessary extensions
-CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
-
--- Standardized production table pattern
+-- PG 13–17: gen_random_uuid() is built in (no uuid-ossp extension required).
+-- PG 18+: replace gen_random_uuid() with native uuidv7() for index-friendly ordering.
 CREATE TABLE organizations (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     slug VARCHAR(64) NOT NULL,
     name VARCHAR(255) NOT NULL,
     metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp(),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp(),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     deleted_at TIMESTAMPTZ,
 
-    -- Constraints
-    CONSTRAINT uq_organizations_slug UNIQUE (slug),
-    CONSTRAINT chk_organizations_slug_format CHECK (slug ~* '^[a-z0-9-]+$')
+    CONSTRAINT chk_organizations_slug_format CHECK (slug ~ '^[a-z0-9-]+$')
 );
 
 -- Fast lookup for non-deleted records
-CREATE UNIQUE INDEX idx_organizations_active_slug 
-    ON organizations (slug) 
+CREATE UNIQUE INDEX idx_organizations_active_slug
+    ON organizations (slug)
     WHERE deleted_at IS NULL;
 
 -- Fast JSONB containment search
-CREATE INDEX idx_organizations_metadata_gin 
+CREATE INDEX idx_organizations_metadata_gin
     ON organizations USING gin (metadata jsonb_path_ops);
 ```
 
 ---
 
-## Reference Guides
+## Reference Guides & Plugin Pairing
 - [PostgreSQL Indexing & EXPLAIN ANALYZE Guide](./references/indexing-and-explain.md)
 - [Zero-Downtime SQL Migrations & DDL Patterns](./references/migrations-and-ddl.md)
 - [Supabase & Modern PostgreSQL Development Patterns](./references/supabase-and-postgres-patterns.md)
+- *Plugin Pairing:* For Supabase RLS policies, edge migrations, and live Postgres tuning, pair with the active `supabase` and `supabase-postgres-best-practices` skills.
+- *Boundaries:* Do NOT use for REST/OpenAPI envelopes (`api-design`) or React/UI state (`vercel-react-best-practices`).
+
+## Output Contract
+Deliver strictly in order:
+1. **Entity & Constraint Schema** (tables, PKs, FK cascades, `timestamptz`, check/partial unique constraints).
+2. **Migration & Rollback Plan** (forward DDL, `CONCURRENTLY`/expand-contract order, batched backfill, tested rollback).
+3. **Index Strategy & Query Evidence** (justified B-tree/GIN/BRIN/partial indexes + before/after `EXPLAIN (ANALYZE, BUFFERS)`).
 

@@ -18,6 +18,7 @@ import subprocess
 import socket
 import time
 import sys
+import os
 import argparse
 
 def is_server_ready(port, timeout=30):
@@ -89,12 +90,20 @@ def main():
         sys.exit(result.returncode)
 
     finally:
-        # Clean up all servers
+        # Clean up all servers (kill full process tree on Windows so shell=True children don't stay bound to ports)
         print(f"\nStopping {len(server_processes)} server(s)...")
         for i, process in enumerate(server_processes):
             try:
-                process.terminate()
-                process.wait(timeout=5)
+                if os.name == 'nt':
+                    subprocess.run(
+                        ['taskkill', '/F', '/T', '/PID', str(process.pid)],
+                        stdout=subprocess.DEVNULL,
+                        stderr=subprocess.DEVNULL,
+                        check=False,
+                    )
+                else:
+                    process.terminate()
+                    process.wait(timeout=5)
             except subprocess.TimeoutExpired:
                 process.kill()
                 process.wait()

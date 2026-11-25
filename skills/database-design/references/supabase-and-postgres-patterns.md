@@ -5,11 +5,12 @@ Always enable RLS on user-facing tables:
 ```sql
 ALTER TABLE user_profiles ENABLE ROW LEVEL SECURITY;
 
--- Tenants can only see their own organization data
+-- Tenants can only see their own organization data (safe when GUC is unset -> NULL, no exception)
 CREATE POLICY "Tenant isolation for user_profiles"
 ON user_profiles
 FOR ALL
-USING (org_id = (SELECT current_setting('app.current_org_id')::uuid));
+USING (org_id = NULLIF(current_setting('app.current_org_id', true), '')::uuid)
+WITH CHECK (org_id = NULLIF(current_setting('app.current_org_id', true), '')::uuid);
 ```
 
 ## 2. Generated Columns & Computed Values

@@ -1,0 +1,6 @@
+{
+  "name": "iaos-rules",
+  "displayName": "IAOS Global Engineering Rules",
+  "version": "1.0.0",
+  "description": "Applies IAOS Windows PowerShell, anti-slop UI, clean code discipline, and 6-step verification ladder rules globally across all projects."
+}

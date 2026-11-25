@@ -42,7 +42,7 @@ TRUNCATE_AT = 300
 
 
 def format_output(result, full=False):
-    """Format results for agent consumption (token-optimized)"""
+    """Format results for Claude consumption (token-optimized)"""
     if "error" in result:
         return f"Error: {result['error']}"
 
@@ -120,12 +120,6 @@ if __name__ == "__main__":
 
     # Design system takes priority
     if args.design_system:
-        if args.stack:
-            print(
-                f"note: --stack {args.stack} is ignored in --design-system mode; "
-                "run a separate --stack query for stack-specific guidelines",
-                file=sys.stderr,
-            )
         result = generate_design_system(
             args.query,
             args.project_name,

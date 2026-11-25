@@ -23,7 +23,7 @@ from typing import Any, Dict, Iterable, List, Optional, Tuple
 def configure_utf8_stdio() -> None:
     """Make catchup output deterministic on Windows legacy code pages.
 
-    Agent sessions and planning files are UTF-8 and can contain arbitrary
+    Codex sessions and planning files are UTF-8 and can contain arbitrary
     Unicode. Windows PowerShell may nevertheless launch Python with a cp1252
     (or another OEM/ANSI) stdout codec. A report containing Chinese text then
     used to fail at the first ``print`` with ``UnicodeEncodeError``. Configure
@@ -73,9 +73,9 @@ def normalize_for_compare(path_value: str) -> str:
 
 
 def normalize_path(project_path: str) -> str:
-    """Normalize project path to match agent's internal representation.
+    """Normalize project path to match Claude Code's internal representation.
 
-    Session storage stores directories using the Windows-native path
+    Claude Code stores session directories using the Windows-native path
     (e.g., C:\\Users\\...) sanitized with separators replaced by dashes.
     Git Bash passes /c/Users/... which produces a DIFFERENT sanitized
     string. This function converts Git Bash paths to Windows paths first.
@@ -98,8 +98,8 @@ def normalize_path(project_path: str) -> str:
     return p
 
 
-def _agent_sanitize(path_str: str, astral_width: int = 2) -> str:
-    """Project-dir name for a project path.
+def _claude_sanitize(path_str: str, astral_width: int = 2) -> str:
+    """Claude Code's project-dir name for a project path.
 
     Every character outside [A-Za-z0-9_-] becomes '-', and the leading dash of
     POSIX absolute paths is kept (real stores look like -home-user-proj). The
@@ -109,7 +109,7 @@ def _agent_sanitize(path_str: str, astral_width: int = 2) -> str:
 
     Underscores are NOT universally kept: current versions fold '_' to '-'
     while older stores kept it, and both spellings are live on disk, so
-    get_agent_project_dir() probes both.
+    get_claude_project_dir() probes both.
     """
     return re.sub(
         r'[^A-Za-z0-9_-]',
@@ -144,11 +144,11 @@ def _newest_session_cwd_matches(project_dir: Path, normalized: str) -> bool:
     return False
 
 
-def get_agent_project_dir(project_path: str) -> Path:
-    """Resolve project-specific session storage path.
+def get_claude_project_dir(project_path: str) -> Path:
+    """Resolve Claude Code's project-specific session storage path.
 
-    Session storage keeps underscores and the leading dash of POSIX absolute
-    paths when it names ~/.agent/projects/ entries. Earlier versions of
+    Claude Code keeps underscores and the leading dash of POSIX absolute
+    paths when it names ~/.claude/projects/ entries. Earlier versions of
     this script guessed a single name with '_' replaced by '-' and the
     leading dash stripped, which silently missed the real store on every
     macOS/Linux install and on any project path containing an underscore.
@@ -157,12 +157,12 @@ def get_agent_project_dir(project_path: str) -> Path:
     session file.
     """
     normalized = normalize_path(project_path)
-    projects_root = Path.home() / '.agent' / 'projects'
+    projects_root = Path.home() / '.claude' / 'projects'
 
-    primary = _agent_sanitize(normalized)
+    primary = _claude_sanitize(normalized)
     candidates = [primary]
     for width in (2, 1):
-        exact = _agent_sanitize(normalized, width)
+        exact = _claude_sanitize(normalized, width)
         for spelling in (exact, exact.replace('_', '-')):
             if spelling not in candidates:
                 candidates.append(spelling)
@@ -190,8 +190,8 @@ def get_sessions_sorted(project_dir: Path) -> List[Path]:
     return sorted(main_sessions, key=safe_stat_mtime, reverse=True)
 
 
-def agent_session_cwd(session_file: Path) -> Optional[str]:
-    """The cwd an agent transcript records, or None if it records none."""
+def claude_session_cwd(session_file: Path) -> Optional[str]:
+    """The cwd a Claude Code transcript records, or None if it records none."""
     try:
         with open(session_file, 'r', encoding='utf-8', errors='replace') as f:
             for _ in range(50):
@@ -261,7 +261,7 @@ def safe_project_label(value: object) -> str:
 def filter_sessions_by_cwd(sessions: List[Path], project_path: str) -> Tuple[List[Path], Optional[str]]:
     """Drop transcripts that positively belong to a different project.
 
-    Transcript storage folds project paths into a single directory name, so two
+    Claude Code folds project paths into a single directory name, so two
     projects whose paths differ only in folded characters (client.acme and
     client-acme both fold to client-acme) share one store. Without this
     filter a catchup in one of them prints the other's conversation into the
@@ -277,7 +277,7 @@ def filter_sessions_by_cwd(sessions: List[Path], project_path: str) -> Tuple[Lis
     unknown: List[Path] = []
     foreign: List[str] = []
     for session in sessions:
-        cwd = agent_session_cwd(session)
+        cwd = claude_session_cwd(session)
         if cwd is None:
             unknown.append(session)
         elif same_project_path(cwd, project_cmp):
@@ -298,7 +298,7 @@ def filter_sessions_by_cwd(sessions: List[Path], project_path: str) -> Tuple[Lis
             "[planning-with-files] Session catchup skipped: "
             f"{safe_project_label(sorted(set(foreign))[0])} and "
             f"{safe_project_label(project_cmp)} share one "
-            "~/.agent/projects directory, so no transcript here belongs to "
+            "~/.claude/projects directory, so no transcript here belongs to "
             "the requested project."
         )
     if unknown:
@@ -323,7 +323,7 @@ def is_substantial_session(session: Path) -> bool:
         return False
 
 
-def read_agent_meta(session_file: Path) -> Optional[Dict[str, Any]]:
+def read_codex_meta(session_file: Path) -> Optional[Dict[str, Any]]:
     """Read the first session_meta; later meta records may be copied parent context."""
     try:
         with open(session_file, 'r', encoding='utf-8', errors='replace') as f:
@@ -338,13 +338,13 @@ def read_agent_meta(session_file: Path) -> Optional[Dict[str, Any]]:
     return None
 
 
-def agent_meta_cwd(meta: Dict[str, Any]) -> Optional[str]:
+def codex_meta_cwd(meta: Dict[str, Any]) -> Optional[str]:
     cwd = meta.get('cwd')
     return cwd if isinstance(cwd, str) else None
 
 
-def find_current_agent_session(sessions: List[Path]) -> Optional[Path]:
-    thread_id = os.getenv('AGENT_THREAD_ID', '').strip()
+def find_current_codex_session(sessions: List[Path]) -> Optional[Path]:
+    thread_id = os.getenv('CODEX_THREAD_ID', '').strip()
     if not thread_id:
         return None
 
@@ -354,35 +354,35 @@ def find_current_agent_session(sessions: List[Path]) -> Optional[Path]:
     return None
 
 
-def is_agent_project_session(session: Path, project_cmp: str) -> bool:
+def is_codex_project_session(session: Path, project_cmp: str) -> bool:
     if not is_substantial_session(session):
         return False
 
-    meta = read_agent_meta(session)
+    meta = read_codex_meta(session)
     if not meta:
         return False
     source = meta.get('source')
     if isinstance(source, dict) and 'subagent' in source:
         return False
-    cwd = agent_meta_cwd(meta)
+    cwd = codex_meta_cwd(meta)
     return bool(cwd and normalize_for_compare(cwd) == project_cmp)
 
 
-def get_external_sessions(project_path: str) -> Iterable[Path]:
-    sessions_dir = Path(os.path.expanduser(os.getenv('AGENT_SESSIONS_DIR', '~/.agent/sessions')))
+def get_codex_sessions(project_path: str) -> Iterable[Path]:
+    sessions_dir = Path(os.path.expanduser(os.getenv('CODEX_SESSIONS_DIR', '~/.codex/sessions')))
     if not sessions_dir.exists():
         return
 
     project_cmp = normalize_for_compare(project_path)
     sessions = sorted(sessions_dir.rglob('rollout-*.jsonl'), key=safe_stat_mtime, reverse=True)
-    current = find_current_agent_session(sessions)
-    if current and is_agent_project_session(current, project_cmp):
+    current = find_current_codex_session(sessions)
+    if current and is_codex_project_session(current, project_cmp):
         yield current
 
     for session in sessions:
         if session == current:
             continue
-        if is_agent_project_session(session, project_cmp):
+        if is_codex_project_session(session, project_cmp):
             yield session
 
 
@@ -390,33 +390,33 @@ def get_session_candidates(
     project_path: str, *, emit_notices: bool = True
 ) -> Tuple[str, Iterable[Path]]:
     script_path = Path(__file__).resolve().as_posix().lower()
-    if script_path.endswith('/.agent/skills/planning-with-files/scripts/session-catchup.py'):
-        return 'agent', get_external_sessions(project_path)
-    if script_path.endswith('/.external/skills/planning-with-files/scripts/session-catchup.py'):
-        # External dispatch is handled separately via SQLite (v2.38.0+).
-        return 'external', []
+    if script_path.endswith('/.codex/skills/planning-with-files/scripts/session-catchup.py'):
+        return 'codex', get_codex_sessions(project_path)
+    if script_path.endswith('/.opencode/skills/planning-with-files/scripts/session-catchup.py'):
+        # OpenCode dispatch is handled separately via SQLite (v2.38.0+).
+        return 'opencode', []
 
-    agent_project_dir = get_agent_project_dir(project_path)
-    if agent_project_dir.exists():
+    claude_project_dir = get_claude_project_dir(project_path)
+    if claude_project_dir.exists():
         sessions, notice = filter_sessions_by_cwd(
-            get_sessions_sorted(agent_project_dir), project_path
+            get_sessions_sorted(claude_project_dir), project_path
         )
         if notice and emit_notices:
             print(notice)
-        return 'agent', sessions
-    return 'agent', []
+        return 'claude', sessions
+    return 'claude', []
 
 
-def get_agent_db_path() -> Optional[Path]:
-    """Resolve external SQLite path. Same on all OS per xdg-basedir."""
+def get_opencode_db_path() -> Optional[Path]:
+    """Resolve OpenCode SQLite path. Same on all OS per xdg-basedir."""
     xdg = os.environ.get('XDG_DATA_HOME')
     if xdg:
-        base = Path(xdg) / 'agent'
-    elif os.environ.get('AGENT_DATA_DIR'):
-        base = Path(os.environ['AGENT_DATA_DIR'])
+        base = Path(xdg) / 'opencode'
+    elif os.environ.get('OPENCODE_DATA_DIR'):
+        base = Path(os.environ['OPENCODE_DATA_DIR'])
     else:
-        base = Path.home() / '.local' / 'share' / 'agent'
-    db = base / 'agent.db'
+        base = Path.home() / '.local' / 'share' / 'opencode'
+    db = base / 'opencode.db'
     return db if db.exists() else None
 
 
@@ -446,10 +446,10 @@ def result_annotation(is_error: bool, content: Any) -> str:
     return f" -> FAILED ({excerpt})" if excerpt else ' -> FAILED'
 
 
-def _agent_state_annotation(state: Any) -> str:
-    """Outcome annotation for one external tool part.
+def _opencode_state_annotation(state: Any) -> str:
+    """Outcome annotation for one OpenCode tool part.
 
-    Newer external schemas carry a terminal status plus output/error text on
+    Newer OpenCode schemas carry a terminal status plus output/error text on
     part.state. Rows without a terminal status (older schemas, pending or
     running states) must render exactly as before, so this returns '' then.
     """
@@ -466,8 +466,8 @@ def _agent_state_annotation(state: Any) -> str:
     return ''
 
 
-def _format_agent_part(data: Dict[str, Any], session_id: str) -> Optional[Dict[str, Any]]:
-    """Print-ready summary for one external part row."""
+def _format_opencode_part(data: Dict[str, Any], session_id: str) -> Optional[Dict[str, Any]]:
+    """Print-ready summary for one OpenCode part row."""
     if not isinstance(data, dict):
         return None
     ptype = data.get('type')
@@ -478,7 +478,7 @@ def _format_agent_part(data: Dict[str, Any], session_id: str) -> Optional[Dict[s
         state = data.get('state') or {}
         input_ = state.get('input') if isinstance(state, dict) else None
         input_ = input_ if isinstance(input_, dict) else {}
-        outcome = _agent_state_annotation(state)
+        outcome = _opencode_state_annotation(state)
         if tool in ('write', 'edit'):
             fp = input_.get('filePath', '')
             return {'session': short, 'summary': f"Tool {tool}: {fp}{outcome}"}
@@ -510,10 +510,7 @@ def parse_cli_args(argv: List[str]) -> Tuple[str, str]:
     mode = 'no-history'
     project_path: Optional[str] = None
     for arg in argv[1:]:
-        if arg in ('-h', '--help'):
-            print("Usage: session-catchup.py [--metadata | --replay | --no-history] [project_path]")
-            sys.exit(0)
-        elif arg == '--no-history':
+        if arg == '--no-history':
             mode = 'no-history'
         elif arg == '--metadata':
             mode = 'metadata'
@@ -528,10 +525,10 @@ def parse_cli_args(argv: List[str]) -> Tuple[str, str]:
     return mode, project_path or os.getcwd()
 
 
-def agent_db_catchup(project_path: str, mode: str = 'no-history') -> None:
-    """Session catchup for external SQLite (v2.38.0+).
+def opencode_catchup(project_path: str, mode: str = 'no-history') -> None:
+    """Session catchup for OpenCode SQLite (v2.38.0+).
 
-    Schema as of external agent dev:
+    Schema as of sst/opencode dev @ 2026-05-14:
       session (id, directory, time_created, ...)
       part    (id, session_id, message_id, time_created, data TEXT JSON)
     """
@@ -540,7 +537,7 @@ def agent_db_catchup(project_path: str, mode: str = 'no-history') -> None:
 
     import sqlite3
 
-    db_path = get_agent_db_path()
+    db_path = get_opencode_db_path()
     if not db_path:
         return
 
@@ -636,7 +633,7 @@ def agent_db_catchup(project_path: str, mode: str = 'no-history') -> None:
             data = json.loads(data_str)
         except json.JSONDecodeError:
             continue
-        msg = _format_agent_part(data, update_sid)
+        msg = _format_opencode_part(data, update_sid)
         if msg:
             parts.append(msg)
 
@@ -650,7 +647,7 @@ def agent_db_catchup(project_path: str, mode: str = 'no-history') -> None:
                 data = json.loads(data_str)
             except json.JSONDecodeError:
                 continue
-            msg = _format_agent_part(data, sid)
+            msg = _format_opencode_part(data, sid)
             if msg:
                 parts.append(msg)
 
@@ -660,10 +657,10 @@ def agent_db_catchup(project_path: str, mode: str = 'no-history') -> None:
         return
 
     if mode != 'replay':
-        emit_metadata_report('external', len(parts))
+        emit_metadata_report('opencode', len(parts))
         return
 
-    print(f"\n[planning-with-files] SESSION CATCHUP DETECTED (IDE: external)")
+    print(f"\n[planning-with-files] SESSION CATCHUP DETECTED (IDE: opencode)")
     print(f"Last planning update in {safe_session_label(update_sid)}")
     if update_idx + 1 > 1:
         print(f"Scanning {update_idx + 1} previous sessions for unsynced context")
@@ -725,8 +722,8 @@ def planning_file_from_paths(paths: Iterable[Any]) -> Optional[str]:
     return None
 
 
-def agent_planning_update(payload: Dict[str, Any]) -> Optional[str]:
-    """Use structured apply_patch result instead of parsing tool text."""
+def codex_planning_update(payload: Dict[str, Any]) -> Optional[str]:
+    """Use Codex's structured apply_patch result instead of parsing tool text."""
     if payload.get('type') != 'patch_apply_end' or payload.get('success') is not True:
         return None
     changes = payload.get('changes')
@@ -766,7 +763,7 @@ def find_last_planning_update(messages: List[Dict[str, Any]]) -> Tuple[int, Opti
         elif msg_type == 'event_msg':
             payload = msg.get('payload')
             if isinstance(payload, dict):
-                planning_file = agent_planning_update(payload)
+                planning_file = codex_planning_update(payload)
                 if planning_file:
                     last_update_line = line_num
                     last_update_file = planning_file
@@ -786,7 +783,7 @@ def text_content(content: Any) -> str:
     )
 
 
-def parse_agent_tool_args(payload: Dict[str, Any]) -> Tuple[Dict[str, Any], str]:
+def parse_codex_tool_args(payload: Dict[str, Any]) -> Tuple[Dict[str, Any], str]:
     raw_args = payload.get('arguments', payload.get('input', ''))
     if isinstance(raw_args, dict):
         return raw_args, json.dumps(raw_args, ensure_ascii=True)
@@ -796,9 +793,9 @@ def parse_agent_tool_args(payload: Dict[str, Any]) -> Tuple[Dict[str, Any], str]
     return (decoded, raw_args) if isinstance(decoded, dict) else ({}, raw_args)
 
 
-def summarize_agent_tool(payload: Dict[str, Any]) -> str:
+def summarize_codex_tool(payload: Dict[str, Any]) -> str:
     tool_name = payload.get('name', 'tool')
-    tool_args, raw_args = parse_agent_tool_args(payload)
+    tool_args, raw_args = parse_codex_tool_args(payload)
     if tool_name == 'exec_command':
         command = tool_args.get('cmd', raw_args)
         if isinstance(command, str):
@@ -806,10 +803,10 @@ def summarize_agent_tool(payload: Dict[str, Any]) -> str:
     return str(tool_name)
 
 
-def collect_agent_tool_results(messages: List[Dict[str, Any]]) -> Dict[str, str]:
+def collect_claude_tool_results(messages: List[Dict[str, Any]]) -> Dict[str, str]:
     """Map tool_use id -> outcome annotation from user-side tool_result entries.
 
-    Transcripts record tool results as user messages whose content list holds
+    Claude Code records tool results as user messages whose content list holds
     tool_result items. Sessions without such entries yield an empty map, which
     keeps legacy transcripts byte-identical in the report.
     """
@@ -836,7 +833,7 @@ def collect_agent_tool_results(messages: List[Dict[str, Any]]) -> Dict[str, str]
 
 def extract_messages_after(messages: List[Dict[str, Any]], after_line: int) -> List[Dict[str, Any]]:
     """Extract conversation messages after a certain line number."""
-    tool_results = collect_agent_tool_results(messages)
+    tool_results = collect_claude_tool_results(messages)
     result = []
     for msg in messages:
         line_num = msg.get('_line_num')
@@ -917,7 +914,7 @@ def extract_messages_after(messages: List[Dict[str, Any]], after_line: int) -> L
                 result.append({
                     'role': 'assistant',
                     'content': '',
-                    'tools': [summarize_agent_tool(payload)],
+                    'tools': [summarize_codex_tool(payload)],
                     'line': line_num
                 })
 
@@ -945,14 +942,14 @@ def main():
         project_path, emit_notices=(mode == 'replay')
     )
 
-    if runtime_name == 'external':
-        agent_db_catchup(project_path, mode=mode)
+    if runtime_name == 'opencode':
+        opencode_catchup(project_path, mode=mode)
         return
 
     # Find a substantial previous session
     target_session = None
     for session in sessions:
-        if runtime_name in ('agent', 'external') and not is_substantial_session(session):
+        if runtime_name == 'claude' and not is_substantial_session(session):
             continue
         target_session = session
         break
@@ -986,7 +983,7 @@ def main():
     print(f"Unsynced messages: {len(messages_after)}")
 
     print("\n--- UNSYNCED CONTEXT ---")
-    assistant_label = 'ASSISTANT'
+    assistant_label = 'CODEX' if runtime_name == 'codex' else 'CLAUDE'
     for msg in messages_after[-15:]:  # Last 15 messages
         if msg['role'] == 'user':
             print(frame_untrusted_context('transcript', f"USER: {msg['content'][:300]}"))

@@ -97,9 +97,9 @@ def fill_pdf_form(input_pdf_path, fields_json_path, output_pdf_path):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 4 or any(a in ("-h", "--help") for a in sys.argv):
+    if len(sys.argv) != 4:
         print("Usage: fill_pdf_form_with_annotations.py [input pdf] [fields.json] [output pdf]")
-        sys.exit(0 if any(a in ("-h", "--help") for a in sys.argv) else 1)
+        sys.exit(1)
     input_pdf = sys.argv[1]
     fields_json = sys.argv[2]
     output_pdf = sys.argv[3]

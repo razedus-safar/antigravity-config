@@ -5,7 +5,7 @@ openapi: 3.1.0
 info:
   title: Production Service API
   version: 1.0.0
-  description: Secure, standardized REST contract with idempotency and RFC 7807 errors.
+  description: Secure, standardized REST contract with idempotency and RFC 9457 problem details.
 
 paths:
   /api/v1/orders:

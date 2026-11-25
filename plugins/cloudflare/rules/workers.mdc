@@ -1,6 +1,6 @@
 ---
+trigger: model_decision
 description: Guidance for writing, reviewing, or configuring Cloudflare Workers and applications deployed to Workers.
-alwaysApply: false
 ---
 
 # Cloudflare Workers

@@ -4,36 +4,18 @@ projects/
 sidecars/
 *.bak
 .migrated
+import_manifest.json
 .DS_Store
 Thumbs.db
 *.log
 __pycache__/
 *.pyc
 
-# Local machine-specific configuration
+# Local machine-specific configuration (sanitized restore copy lives in restore/config.restore.json)
 config.json
 mcp_config.json
 
-# Default preloaded Antigravity official marketplace plugins
-plugins/android-cli-plugin/
-plugins/chrome-devtools-plugin/
-plugins/data-agent-kit-plugin/
-plugins/firebase/
-plugins/flutter/
-plugins/gcalendar/
-plugins/gdocs/
-plugins/gdrive/
-plugins/gemini-api/
-plugins/google-antigravity-sdk/
-plugins/google-cloud-developer/
-plugins/google-developer-knowledge/
-plugins/google_maps_platform/
-plugins/gsheets/
-plugins/gslides/
-plugins/modern-web-guidance-plugin/
-plugins/science/
-
-# Default preloaded internal manifests & archives
+# Legacy manifests & archives
 skills/.datacloud_skills_manifest
 skills/.archive/
 **/.archive*/

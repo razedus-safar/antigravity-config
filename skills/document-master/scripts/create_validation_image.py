@@ -27,9 +27,9 @@ def create_validation_image(page_number, fields_json_path, input_path, output_pa
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 5 or any(a in ("-h", "--help") for a in sys.argv):
+    if len(sys.argv) != 5:
         print("Usage: create_validation_image.py [page number] [fields.json file] [input image path] [output image path]")
-        sys.exit(0 if any(a in ("-h", "--help") for a in sys.argv) else 1)
+        sys.exit(1)
     page_number = int(sys.argv[1])
     fields_json_path = sys.argv[2]
     input_image_path = sys.argv[3]

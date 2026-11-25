@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "verifiedAt": "2026-08-26",
+  "verifiedAt": "2026-08-13",
   "counts": {
     "styles": {
       "total": 88,
@@ -20,7 +20,7 @@
     "motionPresets": 17,
     "chartTypes": 25,
     "stacks": 22,
-    "stackGuidelines": 1271
+    "stackGuidelines": 1260
   },
   "snapshots": {
     "google-fonts.csv": {
@@ -33,7 +33,7 @@
       "sha256": "50816c6012030178195a16ee481ebf58b47bd985d70e8ec58886cc83f6eddafc"
     },
     "phosphor-icons-upstream.json": {
-      "sha256": "ff5ea0cc9bbd1e71e746c60e589d5519529ced68c72da3a90de8449466aa2db2"
+      "sha256": "2399325233b277b5c97a80e6a5e8941154f5d057beee4e7613db87c87d700236"
     }
   },
   "promotionPolicy": {

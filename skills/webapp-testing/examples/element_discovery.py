@@ -1,3 +1,5 @@
+import os
+import tempfile
 from playwright.sync_api import sync_playwright
 
 # Example: Discovering buttons and other elements on a page
@@ -33,8 +35,9 @@ with sync_playwright() as p:
         input_type = input_elem.get_attribute('type') or 'text'
         print(f"  - {name} ({input_type})")
 
-    # Take screenshot for visual reference
-    page.screenshot(path='/tmp/page_discovery.png', full_page=True)
-    print("\nScreenshot saved to /tmp/page_discovery.png")
+    # Take screenshot for visual reference (cross-platform temp dir)
+    shot_path = os.path.join(tempfile.gettempdir(), 'page_discovery.png')
+    page.screenshot(path=shot_path, full_page=True)
+    print(f"\nScreenshot saved to {shot_path}")
 
     browser.close()

@@ -1,6 +1,6 @@
 ---
 name: document-master
-description: "Comprehensive master document processing suite for Microsoft Office and PDF files: programmatic creation, editing, formula modeling, formatting, conversion, and analysis across Word (.docx/.dotx), Excel (.xlsx/.xlsm/.csv), PowerPoint (.pptx/.potx), and PDF (.pdf) documents. Covers openpyxl formula models, docx-js / python-docx formatting, pptxgenjs slide presentations with native charts, pdfplumber / pypdf extraction, form filling, OCR, and headless LibreOffice conversion. Use whenever creating, manipulating, converting, or inspecting documents, spreadsheets, presentations, or PDFs. Do NOT use for frontend web apps, databases, or non-document software development."
+description: "Document processing suite for creating, editing, converting, and inspecting Word (.docx), Excel (.xlsx), PowerPoint (.pptx), and PDF (.pdf) files. Use when generating or parsing Office documents, spreadsheets, decks, or PDFs. Do NOT use for web UIs or app databases."
 license: Proprietary
 ---
 
@@ -23,12 +23,13 @@ A unified, production-grade guide for creating, inspecting, editing, converting,
 | **Cross-Format Conversion** | Headless LibreOffice | `python scripts/office/soffice.py` | Headless PDF rendering & image diff |
 
 > [!NOTE]
-> All scripts referenced are located relative to this skill's `scripts/` directory:
-> - Office Validation & Conversion: `scripts/office/`
+> Resolve helper scripts from this skill's directory (`$env:DM_SKILL_DIR` on Windows PowerShell, e.g. `$HOME\.gemini\config\skills\document-master`) so scripts work from any workspace CWD:
+> - Office Validation & Conversion: `scripts/office/` (`validate.py`, `soffice.py`)
 > - Word Modification: `scripts/comment.py`, `scripts/merge_runs.py`, `scripts/accept_changes.py`
 > - Excel Recalculation: `scripts/recalc.py`
 > - PowerPoint Slide Tools: `scripts/add_slide.py`, `scripts/clean.py`, `scripts/thumbnail.py`
 > - PDF Forms & Extraction: `scripts/extract_form_structure.py`, `scripts/fill_fillable_fields.py`
+> - **Python/Node Environment Rules:** Follow `managing-python-dependencies` (prefer `python` / `python -m uv` / `.venv` — never global `pip install` inside project repos). On Windows PowerShell, if `docx` or `pptxgenjs` are installed globally (`npm root -g`), set `$env:NODE_PATH = (npm root -g)` before running `node`.
 
 ---
 
@@ -37,7 +38,7 @@ A unified, production-grade guide for creating, inspecting, editing, converting,
 A `.docx` file is a ZIP archive containing XML parts (primarily `word/document.xml`).
 
 ### 2.A Document Creation with docx-js (Node.js)
-Install if not present: `npm install docx`
+Ensure `docx` is available locally (`npm install --save-dev docx` or global `$env:NODE_PATH = (npm root -g)` on Windows). *(Note: if generating with Python `python-docx`, either set `zoom.set(qn("w:percent"), "100")` in `word/settings.xml` or pass `--auto-repair` to `scripts/office/validate.py` so OOXML XSD validation passes.)*
 
 ```javascript
 const { Document, Packer, Paragraph, TextRun, HeadingLevel, Table, TableRow, TableCell, WidthType, BorderStyle } = require("docx");
@@ -81,28 +82,29 @@ When editing existing `.docx` files without destroying document styles:
 python -m zipfile -e input.docx unpacked/
 
 # 2. Coalesce fragmented XML runs so text can be accurately searched and replaced:
-python scripts/merge_runs.py unpacked/
+python "$env:DM_SKILL_DIR\scripts\merge_runs.py" unpacked/
 
 # 3. Edit unpacked/word/document.xml in-place (do NOT reformat or pretty-print XML)
 
 # 4. Add tracked comments or author redlines if requested:
-python scripts/comment.py unpacked/ "Reviewed budget assumptions" --author "Antigravity"
+python "$env:DM_SKILL_DIR\scripts\comment.py" unpacked/ "Reviewed budget assumptions" --author "Antigravity"
 
 # 5. Repack archive (Windows PowerShell / Python):
 python -c "import zipfile, os; z = zipfile.ZipFile('output.docx', 'w', zipfile.ZIP_DEFLATED); [z.write(os.path.join(r, f), os.path.relpath(os.path.join(r, f), 'unpacked')) for r, d, fs in os.walk('unpacked') for f in fs]; z.close()"
 
-# 6. Validate XML integrity:
-python scripts/office/validate.py output.docx --original input.docx
+# 6. Validate XML integrity (add --auto-repair for OOXML ID/zoom fixes):
+python "$env:DM_SKILL_DIR\scripts\office\validate.py" output.docx --original input.docx --auto-repair
 ```
 
 ---
 
 ## 3. Microsoft Excel (`.xlsx` / `.xlsm`) Engineering
 
-Install dependencies: `pip install openpyxl pandas`
+Install missing packages via project `uv`/`.venv` (`python -m uv pip install openpyxl pandas`, never global `pip install` inside repos).
 
 ### 3.A Formula Modeling Principles
 - **Always write formulas, never hardcoded totals**: Write `ws['C10'] = '=SUM(C2:C9)'`, not the Python-computed sum. The workbook must remain interactive.
+- **Never save over a workbook opened with `data_only=True`**: `openpyxl.load_workbook(..., data_only=True)` strips live formulas on save; use `data_only=True` strictly for read-only value checks.
 - **Formula naming in uppercase**: Use `=SUM()`, `=AVERAGE()`, `=VLOOKUP()`, `=XLOOKUP()`, `=INDEX(..., MATCH(...))`.
 - **Zero formula errors**: Check every cell for `#REF!`, `#VALUE!`, `#NAME?`, or `#DIV/0!`.
 - **Document source and inputs**: Clearly mark input cells with distinct background fills (e.g., light blue `#EBF1F5` or subtle cream `#FCFDFD`). Include a legend table indicating editable assumption cells.
@@ -157,8 +159,8 @@ wb.save("financial_summary.xlsx")
 ### 3.C Formula Recalculation
 openpyxl writes formula text strings but does not precompute cached values.
 To compute and cache values across all sheets before sharing:
-```bash
-python scripts/recalc.py financial_summary.xlsx
+```powershell
+python "$env:DM_SKILL_DIR\scripts\recalc.py" financial_summary.xlsx
 ```
 *(If LibreOffice is installed, `recalc.py` recalculates all cached results; otherwise, formulas evaluate automatically upon opening in Excel/Google Sheets).*
 
@@ -166,7 +168,7 @@ python scripts/recalc.py financial_summary.xlsx
 
 ## 4. PowerPoint (`.pptx` / `.potx`) Presentation Engineering
 
-Install if not present: `npm install pptxgenjs`
+Ensure `pptxgenjs` is resolvable (`npm install --save-dev pptxgenjs` or `$env:NODE_PATH = (npm root -g)` on Windows).
 
 ### 4.A Presentation Creation with pptxgenjs
 ```javascript
@@ -212,13 +214,13 @@ pres.writeFile({ fileName: "presentation.pptx" });
 - **Never use `#` in hex colors**: Always write `color: "2563EB"`, never `"#2563EB"` (causes corrupt deck).
 - **Set layout before adding slides**: `pres.layout = "LAYOUT_WIDE"` must precede any `addSlide()` calls.
 - **Charts must be native**: Use `slide.addChart()` rather than rasterized images whenever possible.
-- **Validate deck structure**: Run `python scripts/office/validate.py presentation.pptx`.
+- **Validate & strip ZIP directory entries**: Run `python "$env:DM_SKILL_DIR\scripts\office\validate.py" presentation.pptx --auto-repair` (which also cleans `pptxgenjs` ZIP folder entries).
 
 ---
 
 ## 5. Adobe PDF (`.pdf`) Engineering
 
-Install dependencies: `pip install pypdf pdfplumber reportlab pdf2image`
+Ensure missing PDF libraries are installed inside a project `.venv` via `python -m uv pip install pypdf pdfplumber reportlab` (plus `pdf2image` + Poppler only if rendering raster PNGs).
 
 ### 5.A Text & Tabular Data Extraction
 ```python
@@ -266,12 +268,12 @@ with open("rotated_output.pdf", "wb") as f:
 
 ### 5.C PDF Forms & Field Filling
 For PDF forms, inspect structure and fill programmatic form fields:
-```bash
+```powershell
 # Inspect all form fields, types, and coordinates:
-python scripts/extract_form_structure.py input_form.pdf
+python "$env:DM_SKILL_DIR\scripts\extract_form_structure.py" input_form.pdf
 
 # Fill detected fillable fields from JSON payload:
-python scripts/fill_fillable_fields.py input_form.pdf fields_data.json output_filled.pdf
+python "$env:DM_SKILL_DIR\scripts\fill_fillable_fields.py" input_form.pdf fields_data.json output_filled.pdf
 ```
 *(See [references/pdf_forms.md](references/pdf_forms.md) and [references/pdf_reference.md](references/pdf_reference.md) for coordinate calculations and bounding box validation).*
 
@@ -281,20 +283,28 @@ python scripts/fill_fillable_fields.py input_form.pdf fields_data.json output_fi
 
 ### Headless LibreOffice Conversion
 To convert any Office file (`.docx`, `.xlsx`, `.pptx`) directly to PDF:
-```bash
-python scripts/office/soffice.py --headless --convert-to pdf document.docx
+```powershell
+python "$env:DM_SKILL_DIR\scripts\office\soffice.py" --headless --convert-to pdf document.docx
 ```
 
 ### Render PDF Pages to Images for Visual Inspection
-```bash
-# Render first page to PNG for visual inspection
-python scripts/convert_pdf_to_images.py document.pdf --output-dir ./rendered_pages --dpi 150
+```powershell
+# Render first page to PNG for visual inspection (requires Poppler pdftoppm + pdf2image)
+python "$env:DM_SKILL_DIR\scripts\convert_pdf_to_images.py" document.pdf --output-dir ./rendered_pages --dpi 150
 ```
 
 ### Package Schema Validation
 Always run schema validation on generated or edited Office documents:
-```bash
-python scripts/office/validate.py output.docx
-python scripts/office/validate.py presentation.pptx
+```powershell
+python "$env:DM_SKILL_DIR\scripts\office\validate.py" output.docx --auto-repair
+python "$env:DM_SKILL_DIR\scripts\office\validate.py" presentation.pptx --auto-repair
 ```
+
+*(Windows host note: verify LibreOffice `soffice` and Poppler `pdftoppm` availability before invoking conversion/render scripts.)*
+
+## Output Contract
+Deliver strictly in order:
+1. **Target Format & Engine Selected** (`docx`/`python-docx`, `openpyxl`, `pptxgenjs`, `pypdf`/`pdfplumber`).
+2. **Generated / Updated Artifact Paths** (plus any formulas, styles, or form field mappings).
+3. **Validation Evidence** (`scripts/office/validate.py`, `recalc.py`, extracted text/image verification, and noting missing optional binaries like `soffice` if unrun).
 
